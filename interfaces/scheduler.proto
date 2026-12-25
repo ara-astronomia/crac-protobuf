@@ -27,10 +27,16 @@ message Step {
   }
 }
 
+message IndigoTask {
+  string filename = 1;
+  string source = 2;
+}
+
 message AinSequence {
   string filename = 1;
   string source = 2;
   bool background = 3;
+  repeated IndigoTask tasks = 4;
 }
 
 message Command {
