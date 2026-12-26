@@ -4,6 +4,15 @@ package crac.scheduler.v1;
 
 // Validate never operates hardware. Start must independently revalidate the
 // plan, reject concurrent runs and enforce all server interlocks at each step.
+//
+// Expected status codes per RPC:
+//   Validate: OK always; plan problems are reported in Validation.errors.
+//   Start: INVALID_ARGUMENT (invalid plan or request_id), FAILED_PRECONDITION
+//     (concurrent run, interlock not satisfied, quick_action not allowed).
+//   Control: FAILED_PRECONDITION (run not active or transition not allowed).
+//   SaveDevices: INVALID_ARGUMENT (invalid selection), FAILED_PRECONDITION
+//     (run active, revision changed, INDIGO offline, write failure).
+//   GetDevices/Current: OK always; DeviceCatalog.online reports INDIGO reachability.
 service Scheduler {
   rpc GetDevices(CurrentRequest) returns (DeviceCatalog);
   rpc SaveDevices(DeviceSelection) returns (DeviceCatalog);
@@ -16,6 +25,9 @@ service Scheduler {
 message Plan {
   string name = 1;
   repeated Step steps = 2;
+  // Optional guard against stale device settings: compared with the server
+  // revision built from dispositivi.ini. Empty means no check is performed;
+  // SaveDevices instead always enforces its own revision match.
   string device_revision = 3;
 }
 
@@ -32,6 +44,12 @@ message IndigoTask {
   string source = 2;
 }
 
+// Two mutually exclusive execution modes, chosen by the server on `tasks`:
+//   tasks empty: filename/source hold an Ain script, validated and run on the
+//     INDIGO Scripting Agent. background=true returns immediately and requires
+//     a following Wait with condition AIN_FINISHED.
+//   tasks non-empty: filename/source are ignored; the IndigoTask list is
+//     loaded on the INDIGO Scheduler Agent as a native queue.
 message AinSequence {
   string filename = 1;
   string source = 2;
@@ -102,6 +120,9 @@ message Wait {
   }
   // Conditions only. Timeout pauses the run. Unknown telemetry never matches.
   uint32 timeout_seconds = 4;
+  // Conditions only. true = edge-triggered: the condition must be observed
+  // false and then true during the wait; a condition already true when the
+  // wait starts does not satisfy it. false = level-triggered (default).
   bool require_transition = 5;
 }
 
@@ -117,9 +138,13 @@ enum QuickAction {
   QUICK_CLOSE = 2;
 }
 message StartRequest {
-  QuickAction quick_action = 3; // Optional guard for dashboard launches.
   Plan plan = 1;
-  string request_id = 2; // Idempotency key.
+  // Idempotency key: a retry with the same key and the same plan returns the
+  // original Run instead of executing again. Server-side retention is
+  // in-memory only (FIFO, max 128 entries) and is lost on restart: after
+  // eviction or restart the same key executes the plan again.
+  string request_id = 2;
+  QuickAction quick_action = 3; // Optional guard for dashboard launches.
 }
 message CurrentRequest {}
 message ControlRequest {
@@ -149,7 +174,12 @@ message Run {
   QuickAction available_action = 6;
   string quick_message = 7;
   int64 started_unix_ms = 8;
-  optional double step_fraction = 9; // Confirmed progress, absent for indeterminate actions.
+  // Range [0,1]. Reset to absent at the start of every step and set to 1 on
+  // completion. Absent during commands (indeterminate progress). For timed
+  // waits (delay_seconds/until_unix_ms) it is the fraction of elapsed time,
+  // not confirmed hardware progress. For Ain sequences it is the progress
+  // reported by INDIGO.
+  optional double step_fraction = 9;
 }
 
 message DeviceSelection {
