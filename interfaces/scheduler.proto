@@ -1,0 +1,176 @@
+syntax = "proto3";
+
+package crac.scheduler.v1;
+
+// Validate never operates hardware. Start must independently revalidate the
+// plan, reject concurrent runs and enforce all server interlocks at each step.
+service Scheduler {
+  rpc GetDevices(CurrentRequest) returns (DeviceCatalog);
+  rpc SaveDevices(DeviceSelection) returns (DeviceCatalog);
+  rpc Validate(Plan) returns (Validation);
+  rpc Start(StartRequest) returns (Run);
+  rpc Current(CurrentRequest) returns (Run);
+  rpc Control(ControlRequest) returns (Run);
+}
+
+message Plan {
+  string name = 1;
+  repeated Step steps = 2;
+  string device_revision = 3;
+}
+
+message Step {
+  oneof operation {
+    Command command = 1;
+    Wait wait = 2;
+    AinSequence ain = 3;
+  }
+}
+
+message IndigoTask {
+  string filename = 1;
+  string source = 2;
+}
+
+message AinSequence {
+  string filename = 1;
+  string source = 2;
+  bool background = 3;
+  repeated IndigoTask tasks = 4;
+}
+
+message Command {
+  enum Action {
+    UNSPECIFIED = 0;
+    TELE_POWER_ON = 1;
+    TELE_POWER_OFF = 2;
+    CCD_POWER_ON = 3;
+    CCD_POWER_OFF = 4;
+    CONNECT = 5;
+    DISCONNECT = 6;
+    PARK = 7;
+    FLAT = 8;
+    PANEL_ON = 9;
+    PANEL_OFF = 10;
+    MIRROR_OPEN = 11;
+    MIRROR_CLOSE = 12;
+    ROOF_OPEN = 13;
+    ROOF_CLOSE = 14;
+    CURTAINS_ENABLE = 15;
+    CURTAINS_DISABLE = 16;
+    INDIGO_MOUNT_CONNECT = 17;
+    INDIGO_MOUNT_DISCONNECT = 18;
+    INDIGO_CAMERA_CONNECT = 19;
+    INDIGO_CAMERA_DISCONNECT = 20;
+    INDIGO_FILTERWHEEL_CONNECT = 21;
+    INDIGO_FILTERWHEEL_DISCONNECT = 22;
+    INDIGO_FOCUSER_CONNECT = 23;
+    INDIGO_FOCUSER_DISCONNECT = 24;
+    INDIGO_GUIDE_CAMERA_CONNECT = 25;
+    INDIGO_GUIDE_CAMERA_DISCONNECT = 26;
+    INDIGO_GUIDER_CONNECT = 27;
+    INDIGO_GUIDER_DISCONNECT = 28;
+  }
+  Action action = 1;
+  // Only for FLAT and PARK.
+  bool autolight = 2;
+}
+
+message Wait {
+  enum Condition {
+    UNSPECIFIED = 0;
+    INDIGO_AVAILABLE = 1;
+    CONNECTED = 2;
+    INDIGO_DISCONNECTED = 3;
+    PARKED = 4;
+    FLAT_POSITION = 5;
+    SAFE_POSITION = 6;
+    TRACKING = 7;
+    UNTRACKED = 8;
+    ROOF_OPENED = 9;
+    ROOF_CLOSED = 10;
+    MIRROR_OPENED = 11;
+    MIRROR_CLOSED = 12;
+    CURTAINS_DOWN = 13;
+    MANUAL = 14;
+    AIN_FINISHED = 15;
+  }
+  oneof trigger {
+    int64 until_unix_ms = 1;
+    uint32 delay_seconds = 2;
+    Condition condition = 3;
+  }
+  // Conditions only. Timeout pauses the run. Unknown telemetry never matches.
+  uint32 timeout_seconds = 4;
+  bool require_transition = 5;
+}
+
+message Validation {
+  bool valid = 1;
+  repeated string errors = 2;
+  repeated string warnings = 3;
+}
+
+enum QuickAction {
+  QUICK_NONE = 0;
+  QUICK_OPEN = 1;
+  QUICK_CLOSE = 2;
+}
+message StartRequest {
+  QuickAction quick_action = 3; // Optional guard for dashboard launches.
+  Plan plan = 1;
+  string request_id = 2; // Idempotency key.
+}
+message CurrentRequest {}
+message ControlRequest {
+  enum Action {
+    UNSPECIFIED = 0;
+    PAUSE = 1;
+    RESUME = 2;
+    STOP = 3;
+  }
+  string run_id = 1;
+  Action action = 2;
+}
+message Run {
+  enum State {
+    IDLE = 0;
+    RUNNING = 1;
+    PAUSED = 2;
+    COMPLETED = 3;
+    STOPPED = 4;
+    FAILED = 5;
+  }
+  string run_id = 1;
+  State state = 2;
+  string name = 3;
+  uint32 step_number = 4; // One-based, zero if no current step.
+  string detail = 5;
+  QuickAction available_action = 6;
+  string quick_message = 7;
+  int64 started_unix_ms = 8;
+  optional double step_fraction = 9; // Confirmed progress, absent for indeterminate actions.
+}
+
+message DeviceSelection {
+  map<string, string> names = 1;
+  string revision = 2;
+}
+
+message DeviceSlot {
+  string key = 1;
+  string agent = 2;
+  string property = 3;
+  repeated string choices = 4;
+  string selected = 5;
+  string assigned = 6;
+  string state = 7;
+}
+
+message DeviceCatalog {
+  repeated DeviceSlot slots = 1;
+  string revision = 2;
+  bool running = 3;
+  bool online = 4;
+  bool mock_without_mirror = 5;
+}
