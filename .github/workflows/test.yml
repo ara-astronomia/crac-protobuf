@@ -1,0 +1,29 @@
+name: Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  generated-code-in-sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      # Stessa versione pinnata in pyproject.toml: il gencode embedda la
+      # version di grpcio-tools e i consumatori la verificano all'import.
+      - name: Installa grpcio-tools
+        run: pip install grpcio-tools==1.80.0
+
+      - name: Rigenera i client dai .proto
+        run: python generate_proto_code.py
+
+      # AGENTS.md chiede che i commit includano la generazione e che
+      # crac_protobuf/ non venga mai modificato a mano: il diff deve essere vuoto.
+      - name: I client committati devono essere identici a quelli rigenerati
+        run: git diff --exit-code -- crac_protobuf/
