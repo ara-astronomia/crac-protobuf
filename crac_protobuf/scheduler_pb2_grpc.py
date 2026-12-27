@@ -26,17 +26,9 @@ if _version_not_supported:
 
 
 class SchedulerStub(object):
-    """Validate never operates hardware. Start must independently revalidate the
-    plan, reject concurrent runs and enforce all server interlocks at each step.
-
-    Expected status codes per RPC:
-    Validate: OK always; plan problems are reported in Validation.errors.
-    Start: INVALID_ARGUMENT (invalid plan or request_id), FAILED_PRECONDITION
-    (concurrent run, interlock not satisfied, quick_action not allowed).
-    Control: FAILED_PRECONDITION (run not active or transition not allowed).
-    SaveDevices: INVALID_ARGUMENT (invalid selection), FAILED_PRECONDITION
-    (run active, revision changed, INDIGO offline, write failure).
-    GetDevices/Current: OK always; DeviceCatalog.online reports INDIGO reachability.
+    """Validate never operates hardware and always returns OK: plan problems are
+    reported in Validation.errors. Start revalidates the plan and enforces the
+    server interlocks at each step.
     """
 
     def __init__(self, channel):
@@ -78,17 +70,9 @@ class SchedulerStub(object):
 
 
 class SchedulerServicer(object):
-    """Validate never operates hardware. Start must independently revalidate the
-    plan, reject concurrent runs and enforce all server interlocks at each step.
-
-    Expected status codes per RPC:
-    Validate: OK always; plan problems are reported in Validation.errors.
-    Start: INVALID_ARGUMENT (invalid plan or request_id), FAILED_PRECONDITION
-    (concurrent run, interlock not satisfied, quick_action not allowed).
-    Control: FAILED_PRECONDITION (run not active or transition not allowed).
-    SaveDevices: INVALID_ARGUMENT (invalid selection), FAILED_PRECONDITION
-    (run active, revision changed, INDIGO offline, write failure).
-    GetDevices/Current: OK always; DeviceCatalog.online reports INDIGO reachability.
+    """Validate never operates hardware and always returns OK: plan problems are
+    reported in Validation.errors. Start revalidates the plan and enforces the
+    server interlocks at each step.
     """
 
     def GetDevices(self, request, context):
@@ -169,17 +153,9 @@ def add_SchedulerServicer_to_server(servicer, server):
 
  # This class is part of an EXPERIMENTAL API.
 class Scheduler(object):
-    """Validate never operates hardware. Start must independently revalidate the
-    plan, reject concurrent runs and enforce all server interlocks at each step.
-
-    Expected status codes per RPC:
-    Validate: OK always; plan problems are reported in Validation.errors.
-    Start: INVALID_ARGUMENT (invalid plan or request_id), FAILED_PRECONDITION
-    (concurrent run, interlock not satisfied, quick_action not allowed).
-    Control: FAILED_PRECONDITION (run not active or transition not allowed).
-    SaveDevices: INVALID_ARGUMENT (invalid selection), FAILED_PRECONDITION
-    (run active, revision changed, INDIGO offline, write failure).
-    GetDevices/Current: OK always; DeviceCatalog.online reports INDIGO reachability.
+    """Validate never operates hardware and always returns OK: plan problems are
+    reported in Validation.errors. Start revalidates the plan and enforces the
+    server interlocks at each step.
     """
 
     @staticmethod
