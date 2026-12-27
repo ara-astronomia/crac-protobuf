@@ -60,6 +60,17 @@ message IndigoAgentCommand {
   device: non sono riusabili direttamente da `TelescopeStatus`/`RoofStatus`.
   Vanno trattate in una fase separata, non mescolate a questa.
 
+## Stato di avanzamento
+
+- [x] **crac-protobuf**: `Step.command` ora è `DeviceCommand` con `oneof target`
+  (telescope/roof/button/curtains/cover_mirror/indigo_agent); `Command.Action`
+  eliminato; aggiunto `IndigoAgentCommand`. Gencode rigenerato e verificato
+  (compila, oneof funzionanti, messaggi riusati dai loro moduli).
+  **Attenzione**: i consumer non sono ancora propagati, quindi questo branch
+  non è allineato a crac-server/crac-cloud finché non si completa la lista sotto.
+- [ ] **crac-server**: propagazione (vedi sotto).
+- [ ] **crac-cloud**: propagazione (vedi sotto).
+
 ## Impatti da propagare (non ancora fatti)
 
 - **crac-protobuf**: riscrivere `Step`/`Command` in `interfaces/scheduler.proto`,

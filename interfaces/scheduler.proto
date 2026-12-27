@@ -2,6 +2,12 @@ syntax = "proto3";
 
 package crac.scheduler.v1;
 
+import "crac_protobuf/telescope.proto";
+import "crac_protobuf/roof.proto";
+import "crac_protobuf/button.proto";
+import "crac_protobuf/curtains.proto";
+import "crac_protobuf/cover_mirror.proto";
+
 // Validate never operates hardware. Start must independently revalidate the
 // plan, reject concurrent runs and enforce all server interlocks at each step.
 //
@@ -33,7 +39,7 @@ message Plan {
 
 message Step {
   oneof operation {
-    Command command = 1;
+    DeviceCommand command = 1;
     Wait wait = 2;
     AinSequence ain = 3;
   }
@@ -57,41 +63,33 @@ message AinSequence {
   repeated IndigoTask tasks = 4;
 }
 
-message Command {
-  enum Action {
-    UNSPECIFIED = 0;
-    TELE_POWER_ON = 1;
-    TELE_POWER_OFF = 2;
-    CCD_POWER_ON = 3;
-    CCD_POWER_OFF = 4;
-    CONNECT = 5;
-    DISCONNECT = 6;
-    PARK = 7;
-    FLAT = 8;
-    PANEL_ON = 9;
-    PANEL_OFF = 10;
-    MIRROR_OPEN = 11;
-    MIRROR_CLOSE = 12;
-    ROOF_OPEN = 13;
-    ROOF_CLOSE = 14;
-    CURTAINS_ENABLE = 15;
-    CURTAINS_DISABLE = 16;
-    INDIGO_MOUNT_CONNECT = 17;
-    INDIGO_MOUNT_DISCONNECT = 18;
-    INDIGO_CAMERA_CONNECT = 19;
-    INDIGO_CAMERA_DISCONNECT = 20;
-    INDIGO_FILTERWHEEL_CONNECT = 21;
-    INDIGO_FILTERWHEEL_DISCONNECT = 22;
-    INDIGO_FOCUSER_CONNECT = 23;
-    INDIGO_FOCUSER_DISCONNECT = 24;
-    INDIGO_GUIDE_CAMERA_CONNECT = 25;
-    INDIGO_GUIDE_CAMERA_DISCONNECT = 26;
-    INDIGO_GUIDER_CONNECT = 27;
-    INDIGO_GUIDER_DISCONNECT = 28;
+// A command reuses the request message of the target device, so the
+// per-component contracts stay the single source of truth for actions.
+message DeviceCommand {
+  oneof target {
+    TelescopeRequest telescope = 1;
+    RoofRequest roof = 2;
+    ButtonRequest button = 3;
+    CurtainsRequest curtains = 4;
+    CoverMirrorRequest cover_mirror = 5;
+    IndigoAgentCommand indigo_agent = 6;
   }
-  Action action = 1;
-  // Only for FLAT and PARK.
-  bool autolight = 2;
+}
+
+// Connect/disconnect of an INDIGO agent device: the only scheduler action
+// without an existing per-component request message.
+message IndigoAgentCommand {
+  enum Device {
+    INDIGO_AGENT_DEVICE_UNSPECIFIED = 0;
+    MOUNT = 1;
+    CAMERA = 2;
+    FILTERWHEEL = 3;
+    FOCUSER = 4;
+    GUIDE_CAMERA = 5;
+    GUIDER = 6;
+  }
+  Device device = 1;
+  bool connect = 2;
 }
 
 message Wait {
