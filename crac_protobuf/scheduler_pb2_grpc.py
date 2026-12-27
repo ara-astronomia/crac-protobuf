@@ -26,9 +26,8 @@ if _version_not_supported:
 
 
 class SchedulerStub(object):
-    """Validate never operates hardware and always returns OK: plan problems are
-    reported in Validation.errors. Start revalidates the plan and enforces the
-    server interlocks at each step.
+    """Validate never operates hardware; Start revalidates the plan and enforces
+    the server interlocks at each step.
     """
 
     def __init__(self, channel):
@@ -70,9 +69,8 @@ class SchedulerStub(object):
 
 
 class SchedulerServicer(object):
-    """Validate never operates hardware and always returns OK: plan problems are
-    reported in Validation.errors. Start revalidates the plan and enforces the
-    server interlocks at each step.
+    """Validate never operates hardware; Start revalidates the plan and enforces
+    the server interlocks at each step.
     """
 
     def GetDevices(self, request, context):
@@ -153,9 +151,8 @@ def add_SchedulerServicer_to_server(servicer, server):
 
  # This class is part of an EXPERIMENTAL API.
 class Scheduler(object):
-    """Validate never operates hardware and always returns OK: plan problems are
-    reported in Validation.errors. Start revalidates the plan and enforces the
-    server interlocks at each step.
+    """Validate never operates hardware; Start revalidates the plan and enforces
+    the server interlocks at each step.
     """
 
     @staticmethod

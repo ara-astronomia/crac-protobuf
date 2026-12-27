@@ -8,9 +8,8 @@ import "crac_protobuf/button.proto";
 import "crac_protobuf/curtains.proto";
 import "crac_protobuf/cover_mirror.proto";
 
-// Validate never operates hardware and always returns OK: plan problems are
-// reported in Validation.errors. Start revalidates the plan and enforces the
-// server interlocks at each step.
+// Validate never operates hardware; Start revalidates the plan and enforces
+// the server interlocks at each step.
 service Scheduler {
   rpc GetDevices(CurrentRequest) returns (DeviceCatalog);
   rpc SaveDevices(DeviceSelection) returns (DeviceCatalog);
@@ -23,8 +22,7 @@ service Scheduler {
 message Plan {
   string name = 1;
   repeated Step steps = 2;
-  // Compared with the server revision built from dispositivi.ini; empty means
-  // no check. SaveDevices always enforces its own revision match.
+  // Compared with the server revision; empty means no check.
   string device_revision = 3;
 }
 
@@ -41,19 +39,15 @@ message IndigoTask {
   string source = 2;
 }
 
-// tasks empty: filename/source are an Ain script for the Scripting Agent;
-// background=true requires a following Wait with condition AIN_FINISHED.
-// tasks non-empty: filename/source are ignored; tasks load on the Scheduler
-// Agent as a native queue.
+// tasks empty: Ain script for the Scripting Agent; tasks non-empty: native
+// queue on the Scheduler Agent, with filename/source ignored.
 message AinSequence {
   string filename = 1;
   string source = 2;
-  bool background = 3;
+  bool background = 3; // true requires a following Wait with AIN_FINISHED.
   repeated IndigoTask tasks = 4;
 }
 
-// Reuses the request message of the target device: the per-component
-// contracts stay the single source of truth for actions.
 message DeviceCommand {
   oneof target {
     TelescopeRequest telescope = 1;
@@ -65,8 +59,7 @@ message DeviceCommand {
   }
 }
 
-// Connect/disconnect of an INDIGO agent device: the only scheduler action
-// without an existing per-component request message.
+// The only scheduler action without a per-component request message.
 message IndigoAgentCommand {
   enum Device {
     INDIGO_AGENT_DEVICE_UNSPECIFIED = 0;
@@ -105,10 +98,9 @@ message Wait {
     uint32 delay_seconds = 2;
     Condition condition = 3;
   }
-  // Conditions only. Timeout pauses the run. Unknown telemetry never matches.
+  // Conditions only; timeout pauses the run, unknown telemetry never matches.
   uint32 timeout_seconds = 4;
-  // Conditions only. true = edge-triggered: the condition must be observed
-  // false and then true; false = level-triggered (default).
+  // Conditions only. true = edge-triggered (false then true); false = level.
   bool require_transition = 5;
 }
 
@@ -125,9 +117,8 @@ enum QuickAction {
 }
 message StartRequest {
   Plan plan = 1;
-  // Idempotency key: a retry with the same key and the same plan returns the
-  // original Run. Retention is persistent (scheduler_history.json, TTL 24h,
-  // max 128 entries); after eviction the same key executes the plan again.
+  // Idempotency key: same key and plan returns the original Run. Retention is
+  // persistent (scheduler_history.json, TTL 24h, max 128 entries).
   string request_id = 2;
   QuickAction quick_action = 3; // Optional guard for dashboard launches.
 }
@@ -159,8 +150,7 @@ message Run {
   QuickAction available_action = 6;
   string quick_message = 7;
   int64 started_unix_ms = 8;
-  // Range [0,1], absent during commands. Timed waits: fraction of elapsed
-  // time. Ain sequences: progress reported by INDIGO. Set to 1 on completion.
+  // Range [0,1], absent during commands; set to 1 on completion.
   optional double step_fraction = 9;
 }
 
