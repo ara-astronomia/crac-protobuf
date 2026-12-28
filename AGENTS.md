@@ -19,7 +19,7 @@ ciecamente di questi comandi, se il branch corrente è cambiato.
 ## Struttura
 
 ```
-interfaces/            # SORGENTE: file .proto (roof, telescope, curtains, camera, button, ...)
+interfaces/            # SORGENTE: file .proto (roof, telescope, curtains, camera, button, scheduler, ...)
 crac_protobuf/         # GENERATO: moduli Python gRPC - NON modificare a mano
 generate_proto_code.py # script di generazione (usa grpc_tools.protoc)
 ```
@@ -29,9 +29,11 @@ generate_proto_code.py # script di generazione (usa grpc_tools.protoc)
 Ogni modifica alla comunicazione tra servizi parte da qui:
 1. Modificare il `.proto` rilevante in `interfaces/`.
 2. Rilanciare `generate_proto_code.py`.
-3. Testare il codice generato in locale usando il path "editable" da
-   crac-server o crac-cloud (dipendenza git puntata a un branch/commit
-   specifico di questo repo nei rispettivi `pyproject.toml`).
+3. Testare il codice generato in locale da crac-server o crac-cloud.
+   I consumatori pinnano un **tag** nei rispettivi `pyproject.toml`: per
+   provare un lavoro in corso puntare temporaneamente la dipendenza a un
+   branch di questo repo e ripristinare il tag prima del merge (mai
+   lasciare `@main` o un branch in una PR mergiata).
 
 ## Compatibilità all'indietro
 
@@ -41,6 +43,21 @@ Ogni modifica alla comunicazione tra servizi parte da qui:
   `EquatorialCoords`).
 - Per le risposte con elementi UI, preferire `repeated ButtonGui buttons = N;`
   per supportare interfacce flessibili.
+
+## Release
+
+- La `version` in `pyproject.toml` (`[tool.poetry]`) va bumpata a ogni nuova
+  feature o modifica breaking del contratto: è lei che determina tag e release.
+- Tag e GitHub release sono creati **solo** dal workflow
+  `.github/workflows/tag-on-version-bump.yml`, che scatta su push di `main`
+  quando cambia `pyproject.toml`. Mai tag manuali: un tag senza release (o
+  viceversa) si recupera con `workflow_dispatch` dello stesso workflow.
+- I consumatori (`crac-server`, `crac-cloud`) pinnano il tag in
+  `pyproject.toml`: dopo ogni release vanno aggiornati pin e lockfile.
+  Senza un tag nuovo non possono aggiornarsi.
+- `grpcio-tools` è pinnato (vedi il commento in `pyproject.toml`): il gencode
+  generato deve restare leggibile dai runtime protobuf dei consumatori; si
+  cambia solo insieme a loro.
 
 ## Regole per agenti
 
