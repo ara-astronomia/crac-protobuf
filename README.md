@@ -22,3 +22,12 @@ $ python generate_proto_code.py
 ```
 $ poetry build
 ```
+
+# Releases
+
+The version in `pyproject.toml` drives releases: bump it for every new
+feature or breaking contract change. The `tag-on-version-bump` workflow
+creates the tag and the GitHub release on push to `main` that changes
+`pyproject.toml`; never tag by hand. Consumers (crac-server, crac-cloud)
+pin the tag in their `pyproject.toml` and must update the pin and lockfile
+at each release.
